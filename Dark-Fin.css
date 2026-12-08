@@ -26,17 +26,60 @@
    REQUIREMENTS
    - Uses CSS nesting, :where(), :has(), :dir() and color-mix(): a browser
      from 2023 or newer (Chrome/Edge 111+, Firefox 121+, Safari 16.5+).
+
+   WHAT'S NEW IN v2 (ideas taken from the Obsidian theme, Dark-Fin colors kept)
+   - FIX: the 12.x top bar rule no longer paints a solid bar over the video
+     player (it also forced the player bar to stay visible). Same fix on mobile.
+   - TV / keyboard: a clear focus ring on the poster of the focused card and on
+     buttons focused with the remote (.show-focus); before, the "no shadows"
+     rule removed Jellyfin's own focus glow, so on TV you could lose track.
+   - 12.x Material UI: side menu, pop-up menus and library toolbar follow the
+     theme (same colors as the legacy drawer / action sheets). The MUI accent
+     follows --theme-accent-color (also set --dfin-accent-rgb if you change it).
+   - New "SHARED COMPONENTS" section (desktop, TV and mobile): Up Next card,
+     Skip Intro button, volume/brightness pill, playback stats, subtitle sync,
+     chapter previews, tabular numbers on timers, subtitles lifted above the
+     controls, toasts, multi-select bar, track tables, login card, lyrics,
+     book table of contents (was white), comic page counter, cast photos
+     framed on the face.
+   - Performance: no blur at all in the TV layout (TV browsers struggle with
+     it) and a solid fallback where blur is not supported.
+   - Accessibility: Windows high-contrast mode keeps focus and progress visible;
+     larger text on 4K screens at 100% scaling.
+   - Font: system fonts as fallback when Rubik cannot load (LAN without internet).
+
+   WHAT'S NEW IN v3
+   - ONE palette for desktop, TV and mobile (:root right below). To change the
+     accent: --theme-accent-color AND --dfin-accent-rgb, nothing else.
+   - Readability: dark text on accent-colored buttons (--dfin-on-accent) and
+     light tab labels (black on a dark-gray pill was hard to read).
+   - Privacy: no external requests by default. The font is the system font
+     (Rubik is optional, see FONTS) and the external links (IMDb, TMDb...)
+     are text pills instead of logos hotlinked from imgur/Wikimedia/etc.
+   - Play button: real layout instead of fixed pixel offsets, so any word fits
+     (Portuguese: "Reproduzir").
+   - TV layout: thicker focus ring, tags always shown (there is no mouse to
+     hover), optional safe margin for TVs that cut the edges (--dfin-tv-safe).
+   - "No shadows" now only targets the elements that had shadows, instead of
+     every element of the page (cheaper, and focus effects are left alone).
+   - Rules for the old (legacy) layout are marked "LEGACY" in their comments.
    ========================================================================== */
 
-/* === FONTS === */
-/* Needs internet. For LAN-only use, host the Rubik files on your server and
-   replace this line with @font-face rules that point to them. */
-@import url("https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,400..700;1,400..700&display=swap");
+/* === FONTS ===
+   Privacy default: the system font, no request to Google. Rubik is used anyway
+   if it is installed on the device. To load it from Google Fonts again (every
+   visitor's IP then reaches Google), put this line back at the VERY TOP of the
+   file, above this comment:
+   @import url("https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,400..700;1,400..700&display=swap");
+*/
 
 /*--------------------------------------------------------------------------*/
-/* === CONFIGURABLE THEME VARIABLES (:root) === */
+/* === CONFIGURABLE THEME VARIABLES (:root) ===
+   v3: ONE palette for every layout (desktop, TV and mobile). The mobile
+   section only overrides the few values that differ on phones (cards, bar and
+   side-menu backgrounds) and adds its own --m-* sizes. */
 
-:root:where(:not(.layout-mobile)) {
+:root {
   color-scheme: dark; /* native controls (select, scrollbar) in dark mode */
   accent-color: var(--theme-accent-color); /* native checkbox / radio / range use the theme accent */
 
@@ -45,18 +88,20 @@
   --theme-text-color: #eee; /* Primary text color */
   --theme-text-color-secondary: #dbdbdb; /* Secondary text color (e.g., episode titles) */
   --theme-accent-color: #00a5dc; /* Main accent color (links, highlights) */
+  --dfin-accent-rgb: 0 165 220; /* the SAME color as "R G B" (Jellyfin 12.x Material UI needs it): change both together */
+  --dfin-on-accent: #0b0b0b; /* text / icons on accent-colored buttons (white on #00a5dc is only 2.8:1; this is 7:1) */
   /* Accent variants are derived from the accent above (same look as before) */
   --theme-accent-color-alpha-low: color-mix(in srgb, var(--theme-accent-color) 12%, transparent); /* icon button hover */
   --theme-accent-color-alpha-med: color-mix(in srgb, var(--theme-accent-color) 16%, transparent); /* list / menu hover */
   --theme-accent-color-alpha-high: color-mix(in srgb, var(--theme-accent-color) 58%, transparent); /* progress bar, selection */
   --theme-accent-color-alpha-hover: #01bfffed; /* Accent color on hover (lighter than the accent) */
   --theme-tab-bg: #414141; /* Active / hovered tab (Home, Favorites...) background */
-  --theme-tab-text: #191919; /* Hovered tab text */
+  --theme-tab-text: #fff; /* Hovered tab text (v3: was #191919, unreadable on the gray hover) */
   --theme-warning-color: #bb4a4a; /* Warning/destructive actions (e.g., shutdown) */
   --theme-restart-color: #bb7a4a; /* Admin dashboard restart button */
-  --theme-tab-label: #000; /* Tab labels in the header pill (check the contrast on your screen) */
+  --theme-tab-label: #ececec; /* Tab labels in the header pill (v3: was #000, about 2.8:1 on the pill; now about 7:1) */
   --dfin-pill-bg: rgba(207, 221, 233, 0.35); /* header pills: tabs and right-hand buttons */
-  --dfin-pill-text: rgb(21 28 25);
+  --dfin-pill-text: #ececec; /* icons / text in the header pills (v3: was nearly black) */
   --dfin-surface-dark: rgba(0, 0, 0, 0.75); /* dark panels: action sheet content, filter dialog, thumbnail buttons */
 
   /* --- Alpha Colors (White & Black) --- */
@@ -108,7 +153,7 @@
   /* Shadows are globally disabled (see GLOBAL STYLES); remove that block to use shadows. */
 
   /* --- Fonts & Text --- */
-  --font-family-base: "Rubik", sans-serif;
+  --font-family-base: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-family-video-cue: 'Trebuchet MS', sans-serif;
   --font-size-small: small;
   --font-size-base: 0.9rem;
@@ -153,28 +198,46 @@
   --dfin-pill-blur: blur(24px);             /* blur behind the tab pill and the right-hand header pill */
   --dfin-menu-width: clamp(340px, 35vw, 600px); /* centered context menus (cast, SyncPlay) */
   --dfin-focus-ring: var(--theme-accent-color);    /* keyboard focus ring color */
+  --dfin-focus-width: 3px;                  /* focus ring thickness (4px in the TV layout) */
+  --dfin-tv-safe: 0px;                      /* TV layout only: margin around the screen if your TV cuts the edges (try 2.5vw) */
   --dfin-scroll-thumb: rgba(255, 255, 255, 0.22);  /* scrollbar color */
   --dfin-scroll-thumb-hover: rgba(255, 255, 255, 0.4);
   --dfin-enter-distance: 14px;              /* entrance animation distance (0px turns it off) */
   --dfin-count-color: #fff;                 /* text color of the item count badge on cards */
 
   /* --- Texts injected by CSS (translated below for Portuguese) --- */
-  --dfin-txt-play: "Play"; /* if you use a longer word, also widen .btnPlay (see detail buttons) */
+  --dfin-txt-play: "Play"; /* the button grows with the word (v3) */
   --dfin-txt-tags-closed: "Hover to show tags ▸";
   --dfin-txt-tags-open: "Tags ▾";
   --dfin-txt-details: "Details";
   --dfin-txt-more: "More";
 
-  /* --- External link logos (item page). Hotlinked: if one breaks, save the
-         file on your server and point the variable to it. --- */
-  --dfin-icon-imdb: url("https://upload.wikimedia.org/wikipedia/commons/6/69/IMDB_Logo_2016.svg");
-  --dfin-icon-trakt: url("https://trakt.tv/assets/logos/logo.default.negative-7c28b25bb270dc291faa5d7794b9bfd6fcdf4698ee5e6504151167fbecd8a197.svg");
-  --dfin-icon-tmdb: url("https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg");
-  --dfin-icon-tmdb-collection: url("https://i.imgur.com/Vguav7a.png");
-  --dfin-icon-tvdb: url("https://www.thetvdb.com/images/logo.svg");
-  --dfin-icon-tvmaze: url("https://static.tvmaze.com/images/tvm-header-logo.png");
-  --dfin-icon-anilist: url("https://upload.wikimedia.org/wikipedia/commons/6/61/AniList_logo.svg");
-  --dfin-icon-anidb: url("https://i.imgur.com/7hpyHRn.png");
+  /* --- External links on the item page (IMDb, TMDb, Trakt...) ---
+     v3 privacy default: shown as text pills, nothing is downloaded from
+     other sites. To use logos instead: host the image files yourself (or
+     paste them as data: URLs), point the --dfin-icon-* variables below to
+     them, and set --dfin-link-logo-width: 36px and --dfin-link-text-size: 0.
+     (A zero-width logo would still be downloaded, so the default is "none".) --- */
+  --dfin-link-logo-width: 0px;   /* 0px = no logos (default) · 36px = logos (also set the --dfin-icon-* below) */
+  --dfin-link-text-size: 0.8rem; /* size of the link text · 0 = hide it (when using logos) */
+  /* Logo files (none = nothing is downloaded). Original hotlinked addresses, for reference:
+       --dfin-icon-imdb: url("https://upload.wikimedia.org/wikipedia/commons/6/69/IMDB_Logo_2016.svg")
+       --dfin-icon-trakt: url("https://trakt.tv/assets/logos/logo.default.negative-7c28b25bb270dc291faa5d7794b9bfd6fcdf4698ee5e6504151167fbecd8a197.svg")
+       --dfin-icon-tmdb: url("https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg")
+       --dfin-icon-tmdb-collection: url("https://i.imgur.com/Vguav7a.png")
+       --dfin-icon-tvdb: url("https://www.thetvdb.com/images/logo.svg")
+       --dfin-icon-tvmaze: url("https://static.tvmaze.com/images/tvm-header-logo.png")
+       --dfin-icon-anilist: url("https://upload.wikimedia.org/wikipedia/commons/6/61/AniList_logo.svg")
+       --dfin-icon-anidb: url("https://i.imgur.com/7hpyHRn.png")
+  */
+  --dfin-icon-imdb: none;
+  --dfin-icon-trakt: none;
+  --dfin-icon-tmdb: none;
+  --dfin-icon-tmdb-collection: none;
+  --dfin-icon-tvdb: none;
+  --dfin-icon-tvmaze: none;
+  --dfin-icon-anilist: none;
+  --dfin-icon-anidb: none;
 
   /* --- Toggles (Control display of certain elements) --- */
   /* Set to 'none' to hide, or an appropriate display value (block, flex, inline-block) to show */
@@ -191,6 +254,7 @@
 
 /* Portuguese texts (used when Jellyfin sets lang="pt..."; edit freely) */
 :root:where(:not(.layout-mobile)):lang(pt) {
+  --dfin-txt-play: "Reproduzir";
   --dfin-txt-tags-closed: "Passe o mouse para ver as tags ▸";
   --dfin-txt-details: "Detalhes";
   --dfin-txt-more: "Mais";
@@ -221,10 +285,14 @@ html:where(:not(.layout-mobile)) {
     font-family: var(--font-family-base);
   }
 
-  /* Flat look: no shadows anywhere (keyboard focus is left alone) */
-  & *:not(:focus-visible),
-  & *::before,
-  & *::after {
+  /* Flat look: no shadows on the elements Jellyfin gives shadows to.
+     v3: a list instead of "*" (every element of the page): cheaper, and
+     focus effects (keyboard / TV remote) are never touched. */
+  & :is(.card, .cardBox, .cardScalable, .cardContent, .cardOverlayButton, .cardOverlayFab-primary,
+        .paper-icon-button-light, .emby-button, .raised, .fab, .detailButton, .emby-tab-button,
+        .skinHeader, .headerTabs, .headerRight, .mainDrawer, .actionSheet, .actionSheetContent,
+        .dialog, .toast, .listItem, .itemProgressBar, .indicator, .emby-select, .emby-input,
+        .MuiAppBar-root, .MuiPaper-root, .MuiButton-root):not(:focus-visible):not(.show-focus) {
     box-shadow: none !important;
   }
 }
@@ -245,7 +313,7 @@ html:where(:not(.layout-mobile)) {
     backdrop-filter: var(--dfin-glass-filter) !important;
   }
 
-  & .mainDrawer {
+  & .mainDrawer { /* LEGACY side menu; 12.x: .MuiDrawer-paper (see "12.x: Material UI") */
     background-color: var(--sidebar-bg);
     -webkit-backdrop-filter: var(--blur-effect) !important;
     backdrop-filter: var(--blur-effect) !important;
@@ -287,7 +355,7 @@ html:where(:not(.layout-mobile)) {
     background-color: transparent !important;
   }
 
-  /* --- Header pills (tabs + right-hand buttons) --- */
+  /* --- Header pills (tabs + right-hand buttons) — LEGACY header (.skinHeader); 12.x uses the MUI bar --- */
   & .headerTabs,
   & .headerRight {
     background-color: var(--dfin-pill-bg) !important;
@@ -360,7 +428,7 @@ html:where(:not(.layout-mobile)) {
   }
 }
 
-/* Desktop layout header sizing */
+/* Desktop layout header sizing — LEGACY header (.skinHeader / tabs) */
 .layout-desktop {
   & .skinHeader {
     padding-block: 1.5em !important;
@@ -412,7 +480,7 @@ html:where(:not(.layout-mobile)) {
   & .imdb-logo + .separator-icon,
   & .imdb-logo + span + .separator-icon { display: var(--display-imdb-logo) !important; }
 
-  /* Movie trailer tab (legacy header markup) */
+  /* LEGACY: movie trailer tab (old header markup; the second selector is the newer one) */
   & body > div.skinHeader.focuscontainer-x.skinHeader-withBackground.skinHeader-blurred > div.sectionTabs > div > div > button:nth-child(3),
   & .mainDrawer:has(.navMenuOption-selected[href^="#/movies.html"]) + .skinHeader [data-index="2"] {
     display: var(--display-movie-trailer-tab) !important;
@@ -423,13 +491,24 @@ html:where(:not(.layout-mobile)) {
 /* === EXTERNAL LINK LOGOS (item page) === */
 
 :where(html:not(.layout-mobile)) {
-  & .itemExternalLinks a:is(
-    [href*="imdb.com"], [href*="trakt.tv"], [href*="themoviedb.org"],
-    [href*="thetvdb.com"], [href*="tvmaze.com"], [href*="anilist.co"], [href*="anidb.net"]
-  ) {
-    font-size: 0; /* hide the link text, keep the logo */
-    display: flex;
+  /* v3: every external link is a pill with its name (no request to other
+     sites). With logos configured (--dfin-link-logo-width / --dfin-link-text-size
+     in :root) the logo appears inside the pill. */
+  & .itemExternalLinks a {
+    display: inline-flex;
     align-items: center;
+    gap: min(0.35rem, var(--dfin-link-logo-width)); /* no gap when there is no logo */
+    padding: 3px 10px;
+    background: var(--button-bg-subtle);
+    border-radius: var(--theme-roundness-full);
+    color: var(--theme-text-color) !important;
+    font-size: var(--dfin-link-text-size);
+    text-decoration: none !important;
+    transition: background-color 0.2s ease-out;
+  }
+
+  & .itemExternalLinks a:hover {
+    background: var(--button-bg-subtle-hover);
   }
 
   & .itemExternalLinks a:is(
@@ -439,7 +518,7 @@ html:where(:not(.layout-mobile)) {
   )::before {
     content: "";
     display: inline-block;
-    width: 36px;
+    width: var(--dfin-link-logo-width); /* 0px by default = no logo, nothing downloaded */
     height: 18px;
     background-size: contain;
     background-repeat: no-repeat;
@@ -607,7 +686,7 @@ html:where(:not(.layout-mobile)) {
     border-color: var(--border-color-solid);
     border-image-source: var(--border-color);
     border-image-slice: 1;
-    color: var(--theme-text-color);
+    color: var(--dfin-on-accent);
     transition: background-color 0.2s ease-out, opacity 0.2s ease-out;
   }
 
@@ -701,6 +780,7 @@ html:where(:not(.layout-mobile)) {
   & .detailLogo {
     background-position: top left;
     left: 5%;
+    filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.8)); /* readable over bright backdrops */
   }
 
   /* Hide the poster on the detail page (the backdrop is the hero) */
@@ -803,12 +883,14 @@ html.layout-desktop .itemDetailPage {
 /* === 12.x FIX: fixed, visible and opaque top menu bar ===
    In 12.x the bar is a Material UI AppBar that turns transparent when the
    page is at the top. Here it is always solid and fixed. Color, blur and
-   border: --dfin-header-* in :root. */
-html:where(:not(.layout-mobile)) :is(
+   border: --dfin-header-* in :root.
+   v2: not while a video plays (the player has its own bar, .videoOsd-appBar,
+   which must keep hiding by itself) and not on an empty bar shell. */
+html:where(:not(.layout-mobile)):not(:has(.videoOsd-appBar, .videoPlayerContainer:not(.hide))) :is(
   header.MuiAppBar-root,
   header.MuiAppBar-root.MuiAppBar-colorTransparent,
   header.MuiAppBar-root.MuiAppBar-colorDefault
-) {
+):not(.videoOsd-appBar):not(:empty) {
   position: fixed !important;
   inset: 0 0 auto 0 !important;
   width: 100% !important;
@@ -821,6 +903,66 @@ html:where(:not(.layout-mobile)) :is(
   border-bottom: 1px solid var(--dfin-header-border) !important;
   opacity: 1 !important;
   visibility: visible !important;
+}
+
+/* === 12.x: Material UI side menu, pop-up menus and library toolbar ===
+   Same look as the legacy drawer / action sheets above. */
+:where(html:not(.layout-mobile)) {
+  & .MuiDrawer-paper {
+    background-color: var(--sidebar-bg) !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: var(--blur-effect);
+    backdrop-filter: var(--blur-effect);
+    border-right: 1px solid var(--dfin-header-border) !important;
+  }
+
+  & .MuiDrawer-paper .MuiListItemButton-root {
+    border-radius: var(--theme-roundness);
+    margin: 0.15rem 0.5rem;
+  }
+
+  & .MuiDrawer-paper .MuiListItemButton-root:hover {
+    background-color: var(--theme-accent-color-alpha-med);
+  }
+
+  & .MuiDrawer-paper .Mui-selected {
+    background-color: var(--theme-accent-color-alpha-med) !important;
+    color: var(--theme-accent-color);
+  }
+
+  & :is(.MuiMenu-paper, .MuiPopover-paper) {
+    background-color: var(--dfin-surface-dark) !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: var(--dfin-glass-filter);
+    backdrop-filter: var(--dfin-glass-filter);
+    border: 1px solid var(--dfin-header-border);
+    border-radius: var(--theme-roundness-large) !important;
+  }
+
+  & .MuiMenuItem-root {
+    border-radius: var(--theme-roundness);
+    margin: 0 0.35rem;
+  }
+
+  & .MuiMenuItem-root:hover,
+  & .MuiMenuItem-root.Mui-selected {
+    background-color: var(--theme-accent-color-alpha-med) !important;
+  }
+
+  /* Sort / filter / view buttons above the library grids */
+  & main .MuiToolbar-root :is(.MuiButton-root, .MuiIconButton-root) {
+    border-radius: var(--theme-roundness-full);
+    min-height: 40px;
+  }
+
+  & main .MuiToolbar-root :is(.MuiButton-root, .MuiIconButton-root):hover {
+    background-color: var(--button-bg-subtle-hover);
+  }
+
+  /* Rounded text fields (the legacy ones) */
+  & :is(.emby-input, .emby-textarea, .emby-select) {
+    border-radius: var(--theme-roundness);
+  }
 }
 
 /* --- Global backdrop container & background (non-detail pages) --- */
@@ -1051,31 +1193,43 @@ html:where(:not(.layout-mobile)) :is(
 
 /* --- Play button text and alignment in mainDetailButtons --- */
 :where(html:not(.layout-mobile)) {
-  & .mainDetailButtons .material-icons.play_arrow::after {
-    content: var(--dfin-txt-play);
-    font-family: 'Rubik';
-    font-size: 16px;
-    position: absolute;
-    bottom: 15px;
-    width: inherit;
-    right: -39px;
-  }
-
-  & .material-icons.play_arrow::before {
-    margin-left: 0;
-  }
-
-  & .button-flat.btnPlay.detailButton.emby-button,
-  & .material-icons.detailButton-icon.play_arrow {
-    text-align: left;
-    width: 85px;
+  /* v3: icon + word side by side with flexbox (no fixed pixel offsets), so the
+     button grows with any text: --dfin-txt-play ("Reproduzir" in Portuguese). */
+  & .mainDetailButtons .btnPlay.detailButton {
+    width: auto;
+    padding-inline: 0.8rem 1.25rem;
     border-radius: 2em;
     margin-left: 16px;
   }
 
-  & .detailButton-content,
-  & .button-flat.btnPlay.detailButton.emby-button {
+  /* Jellyfin stacks detail-button contents in a column (icon above text):
+     force arrow and word side by side */
+  & .mainDetailButtons .btnPlay .detailButton-content {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
     justify-content: flex-start;
+    gap: 0.4rem;
+    width: auto;
+    height: auto;
+  }
+
+  & .mainDetailButtons .btnPlay .detailButton-icon {
+    margin: 0 !important;
+  }
+
+  & .mainDetailButtons .btnPlay .detailButton-content::after {
+    content: var(--dfin-txt-play);
+    font-family: var(--font-family-base);
+    font-size: 1rem;
+    font-weight: var(--font-weight-normal);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  & .material-icons.play_arrow::before {
+    margin-left: 0;
   }
 }
 
@@ -1497,6 +1651,25 @@ html.layout-desktop .detailRibbon:dir(rtl) {
   outline-offset: 2px !important;
 }
 
+/* TV remote / keyboard: the ring goes around the POSTER of the focused card (the
+   card itself has 25px of padding, so a ring on it would float far away).
+   Jellyfin marks remote focus with .show-focus. */
+:where(html:not(.layout-mobile)) .itemsContainer .card:is(:focus-visible, .show-focus:focus) {
+  outline: none !important;
+}
+
+:where(html:not(.layout-mobile)) .card:is(:focus-visible, .show-focus:focus) .cardScalable {
+  outline: var(--dfin-focus-width) solid var(--dfin-focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--theme-roundness-large);
+}
+
+:where(html:not(.layout-mobile)) :is(.listItem, .emby-button, .paper-icon-button-light, .emby-tab-button, .navMenuOption, .actionSheetMenuItem, .MuiButtonBase-root).show-focus:focus,
+:where(html:not(.layout-mobile)) .MuiButtonBase-root.Mui-focusVisible {
+  outline: max(2px, calc(var(--dfin-focus-width) - 1px)) solid var(--dfin-focus-ring) !important;
+  outline-offset: 2px !important;
+}
+
 /* Thin, discreet scrollbars (scrollbar-color is inherited from html) */
 :where(html:not(.layout-mobile)) {
   scrollbar-color: var(--dfin-scroll-thumb) transparent;
@@ -1616,6 +1789,517 @@ html.layout-desktop .itemDetailPage {
 }
 
 /*#####################################################################################################################
+   SHARED COMPONENTS (desktop, TV and mobile)  — v2
+   Player overlays, notifications, readers, login and accessibility. Everything uses the Dark-Fin variables, so
+   the colors are the same as the rest of the theme. Every block is independent: delete any of them freely.
+  ######################################################################################################################*/
+
+/* --- Shared values --- */
+:root {
+  --dfin-surface: rgba(16, 16, 16, 0.9);        /* floating panels: Up Next, stats, volume, toasts, login */
+  --dfin-surface-solid: #101010;                /* same, without transparency (TV / no-blur browsers) */
+  --dfin-surface-border: rgba(255, 255, 255, 0.08);
+  --dfin-surface-blur: blur(16px) saturate(160%);
+  --dfin-radius-panel: 15px;
+  --dfin-radius-pill: 999px;
+  --dfin-touch: 44px;                           /* minimum size of buttons you tap or reach with a remote */
+  --dfin-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --dfin-subtitle-lift: 4.5rem;                 /* subtitles move up while the player controls are shown (0rem = off) */
+
+  /* Jellyfin 12.x Material UI (buttons, switches, selections) follows the theme accent */
+  --mui-palette-primary-main: var(--theme-accent-color) !important;
+  --mui-palette-primary-mainChannel: var(--dfin-accent-rgb) !important;
+  --jf-palette-primary-main: var(--theme-accent-color) !important;
+  --jf-palette-primary-mainChannel: var(--dfin-accent-rgb) !important;
+}
+
+/* --- Player: Up Next card --- */
+.upNextContainer {
+  box-sizing: border-box;
+  max-width: calc(100vw - 2rem) !important;
+  background: var(--dfin-surface) !important;
+  -webkit-backdrop-filter: var(--dfin-surface-blur);
+  backdrop-filter: var(--dfin-surface-blur);
+  border: 1px solid var(--dfin-surface-border) !important;
+  border-radius: var(--dfin-radius-panel) !important;
+}
+
+.upNextDialog-title {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-wrap: balance;
+}
+
+.upNextDialog-countdownText {
+  color: var(--theme-accent-color) !important;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.upNextDialog .upNextDialog-button {
+  min-height: var(--dfin-touch);
+  padding-inline: 1.25rem !important;
+  border-radius: var(--dfin-radius-pill) !important;
+}
+
+.upNextDialog .btnStartNow {
+  background: var(--theme-accent-color) !important;
+  color: var(--dfin-on-accent) !important;
+}
+
+.upNextDialog .btnHide {
+  background: var(--button-bg-subtle) !important;
+  color: var(--theme-text-color) !important;
+}
+
+/* --- Player: Skip Intro / Skip Credits --- */
+.skip-button {
+  min-height: var(--dfin-touch);
+  padding: 0.6rem 1.3rem !important;
+  border-radius: var(--dfin-radius-pill) !important;
+  background: var(--dfin-surface) !important;
+  -webkit-backdrop-filter: var(--dfin-surface-blur);
+  backdrop-filter: var(--dfin-surface-blur);
+  border: 1px solid var(--dfin-surface-border) !important;
+  color: var(--theme-text-color) !important;
+  font-weight: 600;
+}
+
+.skip-button:is(:hover, :focus-visible, .show-focus:focus) {
+  background: var(--theme-accent-color) !important;
+  color: var(--dfin-on-accent) !important;
+}
+
+/* --- Player: volume / brightness pill --- */
+.iconOsd {
+  background: var(--dfin-surface) !important;
+  -webkit-backdrop-filter: var(--dfin-surface-blur);
+  backdrop-filter: var(--dfin-surface-blur);
+  border: 1px solid var(--dfin-surface-border) !important;
+  border-radius: var(--dfin-radius-pill) !important;
+}
+
+.iconOsdProgressOuter {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-radius: var(--dfin-radius-pill) !important;
+  overflow: hidden;
+}
+
+.iconOsdProgressInner {
+  background: var(--theme-accent-color) !important;
+  border-radius: inherit !important;
+}
+
+/* --- Player: playback info ("stats for nerds") --- */
+.playerStats {
+  max-height: min(75vh, calc(100vh - 4.5rem)) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  background: var(--dfin-surface) !important;
+  -webkit-backdrop-filter: var(--dfin-surface-blur);
+  backdrop-filter: var(--dfin-surface-blur);
+  border: 1px solid var(--dfin-surface-border) !important;
+  border-radius: var(--dfin-radius-panel) !important;
+}
+
+.playerStats-stat-value {
+  font-family: var(--dfin-font-mono) !important;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.playerStats-stat-header .playerStats-stat-label {
+  color: var(--theme-accent-color) !important;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* --- Player: subtitle sync --- */
+.subtitleSyncContainer {
+  background: var(--dfin-surface) !important;
+  -webkit-backdrop-filter: var(--dfin-surface-blur);
+  backdrop-filter: var(--dfin-surface-blur);
+  border: 1px solid var(--dfin-surface-border) !important;
+  border-radius: var(--dfin-radius-panel) !important;
+}
+
+.subtitleSyncTextField {
+  font-family: var(--dfin-font-mono) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Player: time bubble and chapter / trickplay previews on the timeline --- */
+.sliderBubble {
+  background: var(--dfin-surface) !important;
+  border: 1px solid var(--dfin-surface-border) !important;
+  border-radius: var(--theme-roundness) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.sliderBubble:has(.chapterThumbContainer) {
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.chapterThumbContainer {
+  overflow: hidden !important;
+  border: 1px solid var(--dfin-surface-border);
+  border-radius: var(--theme-roundness) !important;
+  max-width: calc(100vw - 1.5rem);
+}
+
+.chapterThumbText {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Timers that do not "jump" sideways while counting */
+.videoOsdBottom :is(.osdPositionText, .osdDurationText, .startTimeText, .endTimeText, .osdTimeText),
+.nowPlayingBarCurrentTime,
+.countIndicator,
+.mediaSourceIndicator {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtitles move up while the controls are visible, so the controls never cover them */
+body:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles {
+  transform: translateY(calc(var(--dfin-subtitle-lift) * -1));
+  transition: transform 0.2s ease-out;
+}
+
+/* --- Notifications (toasts) --- */
+.toastContainer {
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right)) !important;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+}
+
+.toast {
+  box-sizing: border-box;
+  max-width: calc(100vw - 2rem) !important;
+  border: 1px solid var(--dfin-surface-border);
+  border-radius: var(--theme-roundness-large) !important;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* --- Multi-select (long press / select several items) --- */
+.selectionCommandsPanel {
+  padding-top: max(0.5rem, env(safe-area-inset-top)) !important;
+  background: var(--dfin-surface) !important;
+  -webkit-backdrop-filter: var(--dfin-surface-blur);
+  backdrop-filter: var(--dfin-surface-blur);
+  border-bottom: 1px solid var(--dfin-surface-border);
+}
+
+.itemSelectionCount {
+  padding: 0.15rem 0.7rem !important;
+  border-radius: var(--dfin-radius-pill) !important;
+  background: var(--theme-accent-color) !important;
+  color: var(--dfin-on-accent) !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.itemSelectionPanel {
+  border: 2px solid transparent !important;
+  border-radius: inherit !important;
+}
+
+.itemSelectionPanel:has(.chkItemSelect:checked) {
+  border-color: var(--theme-accent-color) !important;
+  background: color-mix(in srgb, var(--theme-accent-color) 16%, transparent) !important;
+}
+
+/* --- Track lists (albums), scheduled tasks, recordings --- */
+.detailTable {
+  width: 100%;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border: 1px solid var(--dfin-surface-border);
+  border-radius: var(--theme-roundness-large);
+  overflow: hidden;
+}
+
+.detailTableHeaderCell {
+  padding: 0.75rem 1rem !important;
+  border-bottom: 1px solid var(--dfin-surface-border);
+  color: var(--theme-text-color-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.detailTableBodyCell {
+  padding: 0.65rem 1rem !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  overflow-wrap: break-word;
+}
+
+.detailTable tbody tr:last-child .detailTableBodyCell {
+  border-bottom: 0;
+}
+
+.detailTable tbody tr:is(:hover, :focus-within) .detailTableBodyCell {
+  background-color: var(--theme-accent-color-alpha-med);
+}
+
+@media (max-width: 900px) {
+  .detailTable {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* --- Cast & crew: photos framed on the face, names never overflow --- */
+.personCard :is(.cardImage, .coveredImage) {
+  background-position: center 20% !important;
+}
+
+.personCard .cardText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Search field centered with a sensible width --- */
+.searchFieldsInner {
+  max-width: min(48rem, 100%);
+  margin-inline: auto;
+}
+
+/* --- Login: the form sits on a card; round user pictures --- */
+#loginPage :is(.manualLoginForm, .visualLoginForm) {
+  box-sizing: border-box;
+  padding: clamp(1.25rem, 3vw, 2.25rem) !important;
+  background: var(--dfin-surface);
+  -webkit-backdrop-filter: var(--dfin-surface-blur);
+  backdrop-filter: var(--dfin-surface-blur);
+  border: 1px solid var(--dfin-surface-border);
+  border-radius: var(--dfin-radius-panel);
+}
+
+#loginPage .manualLoginForm {
+  width: 100%;
+  max-width: 27.5rem;
+  margin-inline: auto !important;
+}
+
+#loginPage .card.squareCard :is(.cardImageContainer, .cardImage) {
+  border-radius: 50% !important;
+}
+
+.quickConnectError {
+  padding: 0.85rem 1.1rem !important;
+  background: color-mix(in srgb, var(--theme-warning-color) 18%, transparent) !important;
+  border: 1px solid var(--theme-warning-color);
+  border-radius: var(--theme-roundness);
+  overflow-wrap: anywhere;
+}
+
+/* --- Synced lyrics: the current line stands out --- */
+.lyricsLine {
+  border-radius: var(--theme-roundness);
+  transition: color 0.2s ease-out, opacity 0.2s ease-out;
+}
+
+.lyricsLine:not(.pastLyric):not(.futureLyric) {
+  color: #fff !important;
+  opacity: 1 !important;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--theme-accent-color) 55%, transparent);
+}
+
+.lyricsLine:is(.pastLyric, .futureLyric) {
+  opacity: 0.45 !important;
+}
+
+.dynamicLyric {
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dynamicLyric:hover {
+    background: var(--theme-accent-color-alpha-med);
+  }
+}
+
+/* --- Book reader: table of contents (Jellyfin draws it white) --- */
+#dialogToc {
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 1.5rem)) !important;
+  max-height: min(82vh, calc(100vh - 1.5rem)) !important;
+  overflow-y: auto !important;
+  background: var(--dfin-surface-solid) !important;
+  color: var(--theme-text-color) !important;
+  border: 1px solid var(--dfin-surface-border) !important;
+  border-radius: var(--dfin-radius-panel) !important;
+}
+
+#dialogToc .toc {
+  margin: 0 !important;
+  padding: 0.35rem 1.25rem 1.25rem !important;
+  background: transparent !important;
+  list-style: none !important;
+}
+
+#dialogToc .toc li a {
+  display: block;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--theme-roundness);
+  color: inherit !important;
+  text-decoration: none !important;
+}
+
+#dialogToc .toc li a:is(:hover, :focus-visible) {
+  background: var(--theme-accent-color-alpha-med);
+}
+
+/* --- Photo slideshow and comic reader controls --- */
+.btnSlideshowPrevious,
+.btnSlideshowNext {
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 50% !important;
+  background: var(--dfin-surface) !important;
+  border: 1px solid var(--dfin-surface-border) !important;
+}
+
+.slideTextInner {
+  padding: 0.65rem 1.15rem !important;
+  background: var(--dfin-surface) !important;
+  border-radius: var(--dfin-radius-panel) !important;
+}
+
+#comicsPlayer .swiper-pagination {
+  left: 50% !important;
+  width: max-content !important;
+  max-width: calc(100vw - 2rem);
+  padding: 0.35rem 0.9rem;
+  transform: translateX(-50%);
+  background: var(--dfin-surface);
+  border: 1px solid var(--dfin-surface-border);
+  border-radius: var(--dfin-radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- TV layout (v3): bigger focus ring, optional safe margin, no blur --- */
+html.layout-tv {
+  --dfin-focus-width: 4px;   /* seen from the couch */
+  /* no blur: TV browsers render it slowly; solid surfaces instead */
+  --blur-effect: none;
+  --dfin-glass-filter: none;
+  --dfin-glass-bg: var(--header-bg);
+  --dfin-pill-blur: none;
+  --dfin-surface-blur: none;
+  --dfin-surface: var(--dfin-surface-solid);
+}
+
+/* --- Browsers without blur support: solid surfaces so text stays readable --- */
+/* Safe margin for TVs that cut the edges of the picture (overscan): set
+   --dfin-tv-safe in :root (e.g. 2.5vw). 0px by default = no change. */
+html.layout-tv body {
+  padding: var(--dfin-tv-safe);
+  box-sizing: border-box;
+}
+
+/* Tags: on TV and touch screens there is no mouse to "hover", so they are
+   simply shown (the "Hover to show tags" label is replaced by "Tags"). */
+html.layout-tv .itemTags,
+html.layout-tv .itemTags > a.button-link {
+  max-height: none;
+  line-height: normal;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html.layout-tv .itemTags::before {
+  content: var(--dfin-txt-tags-open);
+}
+
+@media (hover: none) {
+  :where(html:not(.layout-mobile)) .itemTags,
+  :where(html:not(.layout-mobile)) .itemTags > a.button-link {
+    max-height: none;
+    line-height: normal;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  :where(html:not(.layout-mobile)) .itemTags::before {
+    content: var(--dfin-txt-tags-open);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --dfin-surface: var(--dfin-surface-solid);
+  }
+
+  :root:where(:not(.layout-mobile)) {
+    --dfin-glass-bg: var(--header-bg);
+  }
+}
+
+/* --- 4K monitors at 100% scaling: slightly larger text (desktop layout only) --- */
+@media (min-width: 3200px) {
+  html:where(:not(.layout-mobile)):where(:not(.layout-tv)) {
+    font-size: clamp(19px, 0.4vw + 10px, 24px);
+  }
+}
+
+/* --- Windows high-contrast mode: focus and progress always visible --- */
+@media (forced-colors: active) {
+  :is(a, button, select, input, textarea, [tabindex]):focus-visible,
+  .show-focus:focus,
+  .card:is(:focus-visible, .show-focus:focus) .cardScalable {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  .itemProgressBarForeground,
+  .iconOsdProgressInner {
+    forced-color-adjust: none;
+    background: Highlight !important;
+  }
+
+  .upNextDialog .btnStartNow,
+  .itemSelectionCount {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+
+  .upNextContainer,
+  .playerStats,
+  .subtitleSyncContainer,
+  .iconOsd,
+  .toast,
+  #dialogToc,
+  #loginPage :is(.manualLoginForm, .visualLoginForm) {
+    border: 1px solid CanvasText !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .videoSubtitles,
+  .lyricsLine {
+    transition: none !important;
+  }
+}
+
+/*#####################################################################################################################
    LAYOUT MOBILE  (Dark-Fin Mobile - Jellyfin 12.x, compatible with the "Modern" and "Legacy mobile" layouts)
    --------------------------------------------------------------------------------------------------
    ISOLATION BETWEEN DEFAULT AND MOBILE
@@ -1630,34 +2314,16 @@ html.layout-desktop .itemDetailPage {
    1. VARIABLES (same names as Dark-Fin; edit freely)
    ========================================================================== */
 :root.layout-mobile {
-  color-scheme: dark;
-  accent-color: var(--theme-accent-color);
-
-  /* Colors */
-  --theme-background-color: #181818;
-  --theme-text-color: #eee;
-  --theme-text-color-secondary: #dbdbdb;
-  --theme-accent-color: #00a5dc;
-  --theme-accent-color-alpha-med: color-mix(in srgb, var(--theme-accent-color) 16%, transparent);
-  --theme-black-alpha-med: rgba(0, 0, 0, 0.55);
+  /* Colors, shapes and font come from the main :root at the top of the file
+     (one palette for every layout). Only what is different on phones: */
   --card-bg: #101010;
   --header-bg: rgba(16, 16, 16, 0.72);
   --sidebar-bg: rgba(16, 16, 16, 0.92);
-  --button-bg-subtle: rgba(255, 255, 255, 0.1);
-  --episode-grid-bg: #00000082;
   --context-menu-bg: rgba(40, 40, 40, 0.92);
-
-  /* Shapes */
-  --theme-roundness: 0.5rem;
-  --theme-roundness-large: 15px;
-  --theme-roundness-full: 4em;
   --border-subtle: 1px solid rgba(255, 255, 255, 0.08);
 
   /* Effects */
   --m-blur: blur(12px) saturate(160%);
-
-  /* Font */
-  --font-family-base: "Rubik", sans-serif;
 
   /* Mobile measurements (svh = height with the browser bars visible: no layout jump on scroll) */
   --m-side: 1rem;                 /* side margin of the pages */
@@ -1724,7 +2390,8 @@ html.layout-mobile {
   /* ==========================================================================
      3. TOP BAR AND SIDE MENU ("Modern" layout / MUI)
      ========================================================================== */
-  & header.MuiAppBar-root {
+  /* :not(.videoOsd-appBar): the video player's own bar keeps its look and auto-hide */
+  & header.MuiAppBar-root:not(.videoOsd-appBar) {
     background-color: var(--header-bg) !important;
     background-image: none !important;
     -webkit-backdrop-filter: var(--m-blur);
@@ -1734,7 +2401,7 @@ html.layout-mobile {
   }
 
   /* On the detail page the bar is transparent over the backdrop */
-  &:has(#itemDetailPage:not(.hide)) header.MuiAppBar-root {
+  &:has(#itemDetailPage:not(.hide)) header.MuiAppBar-root:not(.videoOsd-appBar) {
     background-color: transparent !important;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -2065,7 +2732,7 @@ html.layout-mobile {
 
   & .btnPlay.detailButton {
     background: var(--theme-accent-color);
-    color: #fff;
+    color: var(--dfin-on-accent);
     padding: 0 1.25rem;
   }
 
